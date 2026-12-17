@@ -67,33 +67,43 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const canvas=document.querySelector('#game');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate=true;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.05;
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x090b12);
-scene.fog=new THREE.FogExp2(0x10121a,.018);
+scene.fog=new THREE.FogExp2(0x11131b,.012);
 const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,180);
-const hemi=new THREE.HemisphereLight(0x8790aa,0x17110d,1.05);scene.add(hemi);
-const moon=new THREE.DirectionalLight(0x9ba9cf,1.45);moon.position.set(-12,22,14);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);scene.add(moon);
-const warm=new THREE.PointLight(0xb87942,16,22,2);warm.position.set(-5,3,14);scene.add(warm);
-const cold=new THREE.PointLight(0x65749e,12,24,2);cold.position.set(8,7,-10);scene.add(cold);
+const hemi=new THREE.HemisphereLight(0x8994ad,0x09090b,.72);scene.add(hemi);
+const moon=new THREE.DirectionalLight(0xa8b7dc,2.0);moon.position.set(-18,28,12);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);moon.shadow.camera.left=-35;moon.shadow.camera.right=35;moon.shadow.camera.top=35;moon.shadow.camera.bottom=-35;moon.shadow.bias=-.00025;scene.add(moon);
+const warm=new THREE.PointLight(0xd18a50,24,26,1.7);warm.position.set(-5,3.2,14);warm.castShadow=true;scene.add(warm);
+const cold=new THREE.PointLight(0x7489c5,18,30,1.8);cold.position.set(8,7,-10);scene.add(cold);
+const fill=new THREE.PointLight(0x34405e,9,38,2);fill.position.set(0,5,0);scene.add(fill);
 
 const world=new THREE.Group();scene.add(world);
 let modelLoaded=false;
+const collisionMeshes=[];
+const wallRay=new THREE.Raycaster();
 const loader=new GLTFLoader();
 loader.load('./assets/Haunted_University_Main_Base_v01.glb',g=>{
   const model=g.scene;
   // The supplied blockout uses Z-up coordinates; Three.js uses Y-up.
   model.rotation.x=-Math.PI/2;
-  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.side=THREE.DoubleSide;}}});
-  world.add(model);modelLoaded=true;
-  toast('Main Base 3D berhasil dimuat');
+  model.traverse(o=>{if(o.isMesh){
+    o.castShadow=true;o.receiveShadow=true;
+    if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{m.side=THREE.DoubleSide;m.needsUpdate=true;});}
+  }});
+  world.add(model);model.updateMatrixWorld(true);
+  // Semua mesh GLB menjadi sumber collision; ray horizontal mengabaikan lantai/atap.
+  model.traverse(o=>{if(o.isMesh&&o.geometry)collisionMeshes.push(o);});
+  modelLoaded=true;
+  toast('Main Base 3D + collision berhasil dimuat');
 },undefined,e=>{console.error(e);toast('GLB gagal dimuat. Jalankan melalui localhost/hosting, bukan file://');});
 
 // Exterior ground and atmospheric dressing
@@ -134,6 +144,25 @@ const rooms=[
 const entrance={name:'PINTU MASUK UNIVERSITAS',x:0,z:20.5,y:0,kind:'entrance'};
 const stair={name:'TANGGA LANTAI 2',x:-10.5,z:-14,y:0,kind:'stairs'};
 function distance(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
+function blockedAt(dx,dz){
+ if(!modelLoaded||(!dx&&!dz))return false;
+ const len=Math.hypot(dx,dz),dir=new THREE.Vector3(dx/len,0,dz/len);
+ const side=new THREE.Vector3(-dir.z,0,dir.x);
+ const base=player.position;
+ // Tiga ray sejajar pada dua ketinggian mencegah karakter menembus dinding dan kusen.
+ for(const h of [.55,1.35])for(const offset of [-.27,0,.27]){
+  const origin=new THREE.Vector3(base.x+side.x*offset,base.y+h,base.z+side.z*offset);
+  wallRay.set(origin,dir);wallRay.far=len+.48;
+  const hit=wallRay.intersectObjects(collisionMeshes,false)[0];
+  if(hit&&hit.distance<wallRay.far)return true;
+ }
+ return false;
+}
+function moveCharacter(dx,dz){
+ // Uji sumbu terpisah agar pemain tetap bisa bergeser menyusuri dinding.
+ if(dx&&!blockedAt(dx,0))player.position.x+=dx;
+ if(dz&&!blockedAt(0,dz))player.position.z+=dz;
+}
 function nearest(){
  if(!started||roomOpen)return null;
  const p={x:player.position.x,z:player.position.z};
@@ -187,8 +216,9 @@ function update(dt){
   const speed=(keys.ShiftLeft||keys.ShiftRight)?6:3.3;
   const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
   const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-  player.position.addScaledVector(forward,f*speed*dt);player.position.addScaledVector(right,s*speed*dt);
-  // Prototype guardrails; detailed per-room collision will be added in the next pass.
+  const movement=forward.multiplyScalar(f*speed*dt).add(right.multiplyScalar(s*speed*dt));
+  moveCharacter(movement.x,movement.z);
+  // Batas area luar tetap dipertahankan sebagai pagar perimeter.
   player.position.x=THREE.MathUtils.clamp(player.position.x,-13,13);
   player.position.z=THREE.MathUtils.clamp(player.position.z,-19,27);
   if(player.position.z>21.5)player.position.z=21.5;
