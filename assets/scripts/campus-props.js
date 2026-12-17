@@ -181,5 +181,71 @@ export function createCampusProps(THREE, world) {
     cable.position.set(x, y, z); cable.rotation.z = .28; cable.castShadow = true; root.add(cable);
   }
 
+
+  // Extra environmental storytelling props: clocks, wall notices, extinguishers and cleaning gear.
+  function wallClock(x, y, z, face = 'z') {
+    const g = new THREE.Group(); g.position.set(x, y, z); root.add(g);
+    const frame = new THREE.Mesh(new THREE.CylinderGeometry(.31, .31, .09, 24), mats.metal);
+    frame.rotation.x = Math.PI / 2;
+    if (face === 'x') { frame.rotation.set(0, 0, Math.PI / 2); }
+    frame.castShadow = true; g.add(frame);
+    const dial = new THREE.Mesh(new THREE.CircleGeometry(.265, 24), mats.paper);
+    dial.position.z = .052; g.add(dial);
+    const handMat = new THREE.MeshBasicMaterial({ color: 0x29231d });
+    const handA = new THREE.Mesh(new THREE.BoxGeometry(.018, .17, .012), handMat);
+    handA.position.set(0, .045, .063); handA.rotation.z = -.55; g.add(handA);
+    const handB = new THREE.Mesh(new THREE.BoxGeometry(.014, .11, .012), handMat);
+    handB.position.set(.045, -.025, .065); handB.rotation.z = 1.05; g.add(handB);
+    return g;
+  }
+  function wallNotice(x, y, z, rot = 0) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rot; root.add(g);
+    box(g, 0, 0, 0, .82, 1.05, .055, mats.wornWood, false);
+    box(g, 0, 0, .034, .72, .94, .018, mats.paper, false);
+    for (let i = 0; i < 5; i++)
+      box(g, -.17, .28 - i * .13, .047, .36 + (i % 2) * .12, .012, .008, mats.rust, false);
+    return g;
+  }
+  function extinguisher(x, y, z, rot = 0) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rot; root.add(g);
+    cylinder(g, 0, .43, 0, .13, .13, .72, mats.rust, false);
+    cylinder(g, 0, .82, 0, .045, .045, .12, mats.metal, false);
+    const hose = new THREE.Mesh(new THREE.TorusGeometry(.12, .018, 6, 14, Math.PI), mats.dark);
+    hose.position.set(.08, .62, .02); hose.rotation.z = Math.PI / 2; g.add(hose);
+    return g;
+  }
+  function cleaningBucket(x, y, z) {
+    const g = new THREE.Group(); g.position.set(x, y, z); root.add(g);
+    cylinder(g, 0, .22, 0, .22, .28, .44, mats.metal, false);
+    cylinder(g, 0, .45, 0, .28, .28, .045, mats.dark, false);
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(.22, .018, 6, 18, Math.PI), mats.metal);
+    handle.position.y = .48; handle.rotation.x = Math.PI; g.add(handle);
+    const mop = new THREE.Mesh(new THREE.CylinderGeometry(.025, .035, 1.45, 6), mats.wood);
+    mop.position.set(.34, .73, .08); mop.rotation.z = -.16; g.add(mop);
+    const head = new THREE.Mesh(new THREE.ConeGeometry(.19, .34, 8), mats.fabric);
+    head.position.set(.47, .06, .08); g.add(head);
+    return g;
+  }
+
+  // Wall-mounted details are decorative; furniture and structural props remain the solid colliders.
+  wallClock(-12.72, 2.75, 6.6, 'x');
+  wallClock(12.72, 2.75, -6.3, 'x');
+  wallNotice(-12.72, 2.0, -1.2, Math.PI / 2);
+  wallNotice(12.72, 2.0, 4.6, -Math.PI / 2);
+  extinguisher(-12.1, 0, 14.5, Math.PI / 2);
+  extinguisher(12.1, 0, -6.9, -Math.PI / 2);
+  cleaningBucket(11.2, 0, 13.2);
+  cleaningBucket(-8.5, 0, -12.6);
+
+  // Weak fluorescent fixtures and localized pools of light add depth without a texture-heavy pack.
+  for (const [x, y, z] of [[-4.5, 3.95, 8.0], [4.5, 3.95, -3.0], [-4.5, 8.15, 8.0], [4.5, 8.15, -3.0]]) {
+    const fixture = new THREE.Group(); fixture.position.set(x, y, z); root.add(fixture);
+    box(fixture, 0, 0, 0, 1.65, .09, .22, mats.dark, false);
+    box(fixture, 0, -.065, 0, 1.48, .035, .14,
+      new THREE.MeshStandardMaterial({ color: 0x9b9c86, emissive: 0x7b806b, emissiveIntensity: .55 }), false);
+    const glow = new THREE.PointLight(0x9da8a0, .85, 7, 2);
+    glow.position.y = -.16; fixture.add(glow);
+  }
+
   return colliders;
 }
