@@ -20,6 +20,17 @@ This file tracks external models to complement the custom procedural props in `s
    https://mint.gg/free-3d-models/collection/school-and-classroom  
    Listed as CC0 with GLB downloads. Check each model's measured size, triangle count and embedded materials before choosing.
 
+## Selected CC0 models for the next external-GLB integration pass
+
+These are vetted candidate pages with a clearly stated CC0 licence. The live game does not hotlink them; the binary files still need to be downloaded, checked, optimized and committed locally before use.
+
+- **School Desk (Mint)** — https://mint.gg/free-3d-models/school-desk  
+  GLB, 1.6 MB, 19,862 triangles, 3 embedded PBR textures, CC0 1.0. Good first real asset for classroom dressing.
+- **Rubble pile, mixed debris (Innerscene)** — https://www.innerscene.com/tools/library/3d-parts/rubble-pile-mixed-debris-49f597b5  
+  GLB, 470 KB, textured materials, CC0. Use sparingly as a large environmental set piece; scale down substantially for corridor corners.
+- **Cafeteria Table (Grab3D)** — https://grab3d.com/models/furniture/cafeteria-table/  
+  GLB, 936 KB, 15,524 triangles, 2K textures, CC0 1.0. Candidate for cafeteria focal furniture.
+
 ## Import rules
 
 - Prefer binary `.glb` with embedded materials and textures.
