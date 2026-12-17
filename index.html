@@ -107,6 +107,8 @@ for(let i=0;i<24;i++){
 }
 
 const avatar=new THREE.Group();scene.add(avatar);
+  // Hubungkan karakter dengan controller game
+const player=avatar;
 const ghostMat=new THREE.MeshStandardMaterial({color:0xb9c8d8,roughness:.65,transparent:true,opacity:.88,emissive:0x1d2938,emissiveIntensity:.4});
 const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.9,4,8),ghostMat);body.position.y=1.05;body.castShadow=true;avatar.add(body);
 const head=new THREE.Mesh(new THREE.SphereGeometry(.31,12,10),ghostMat);head.position.y=1.85;avatar.add(head);
