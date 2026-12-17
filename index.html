@@ -64,6 +64,7 @@ button:active{transform:translateY(1px)}button.secondary{background:#24242a;bord
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createCampusProps } from './assets/scripts/campus-props.js';
 
 const canvas=document.querySelector('#game');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
@@ -90,6 +91,9 @@ const world=new THREE.Group();scene.add(world);
 let modelLoaded=false;
 const collisionMeshes=[];
 const wallRay=new THREE.Raycaster();
+const propColliders=createCampusProps(THREE,world);
+collisionMeshes.push(...propColliders);
+console.info('[Angker Kampus] Procedural props loaded:',propColliders.length,'collision meshes');
 const loader=new GLTFLoader();
 loader.load('./assets/Haunted_University_Main_Base_v01.glb',g=>{
   const model=g.scene;
