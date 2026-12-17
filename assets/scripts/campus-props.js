@@ -184,10 +184,9 @@ export function createCampusProps(THREE, world) {
 
   // Extra environmental storytelling props: clocks, wall notices, extinguishers and cleaning gear.
   function wallClock(x, y, z, face = 'z') {
-    const g = new THREE.Group(); g.position.set(x, y, z); root.add(g);
+    const g = new THREE.Group(); g.position.set(x, y, z); if (face === 'x') g.rotation.y = Math.PI / 2; root.add(g);
     const frame = new THREE.Mesh(new THREE.CylinderGeometry(.31, .31, .09, 24), mats.metal);
     frame.rotation.x = Math.PI / 2;
-    if (face === 'x') { frame.rotation.set(0, 0, Math.PI / 2); }
     frame.castShadow = true; g.add(frame);
     const dial = new THREE.Mesh(new THREE.CircleGeometry(.265, 24), mats.paper);
     dial.position.z = .052; g.add(dial);
